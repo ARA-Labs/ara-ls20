@@ -23,30 +23,29 @@ in `trace/`.
   solutions must be short and probing must be hypothesis-driven.
 - **Conditions**: L1 ~1 unit/move; L2–L4 ~2 units/move (the per-level cost rate differs); full
   bar = 42. The budget is a per-life resource coupled to a separate lives pool — exhausting it and
-  acting again is an overdraft that respawns the block and spends a life (see C12). RESET does NOT
-  merely refresh the budget: it restarts the WHOLE GAME to Level 1, discarding completed levels
-  (corrected this session — N41); a death-respawn (not RESET) is what refills the budget mid-level.
-- **Sources**: [L2-cost ← logic/solution/heuristics.md:H07 «budget 42→40→38→…→8 over the L2 path, −2 per action» [result]; reset-full-game ← trace/exploration_tree.yaml:N41 «A RESET dropped levels_completed 3->0 ... RESET restarts the ENTIRE game at Level 1» [result]]
+  acting again is an overdraft that respawns the block and spends a life (see C12). RESET is
+  LEVEL-LOCAL: it refreshes only the current level (block→level start, panel→baseline, %%→12,
+  budget→42, X-boxes restored) and KEEPS `levels_completed` — confirmed repeatedly on L6 (N60/N70)
+  and L7 (N73, incl. a RESET taken at %%=4 restoring full lives); the earlier whole-game-restart
+  reading (N41) is attributed to a stale desync. A death-respawn (not only RESET) also refills the
+  budget mid-level. Untested boundary: RESET on L1–L5 (both confirming instances are L6/L7; the
+  single conflicting L4-era instance is the suspected desync itself).
+- **Sources**: [L2-cost ← logic/solution/heuristics.md:H07 «budget 42→40→38→…→8 over the L2 path, −2 per action» [result]; reset-level-local-l7 ← trace/exploration_tree.yaml:N73 «play.py send RESET refreshes the level (block->(3,3), panel baseline, %%->12, budget->42, all 6 X-boxes restored) and KEEPS levels_completed=6 — no drop to L1» [result]; reset-level-local-l6 ← trace/exploration_tree.yaml:N60 «RESTARTED ONLY THE CURRENT LEVEL ... levels_completed STAYED 5 (L1-L5 progress preserved, no replay needed)» [result]]
 - **Status**: supported
 - **Provenance**: ai-executed
 - **Falsification**: An action leaves the budget bar unchanged, or the budget never reaches 0.
-- **Proof**: [evidence/README.md → turn 0→1 leftmost X unit consumed; L2 budget decrements by 2/move; harness.log RESET at count 214 dropped levels_completed 3→0]
+- **Proof**: [evidence/README.md → turn 0→1 leftmost X unit consumed; L2 budget decrements by 2/move; level-local RESETs used repeatedly on L6/L7 (trace/_l6plus_raw.md, trace/_l7_raw.md); the lone count-214 whole-game drop (harness.log, the N41 event) is the suspected desync]
 - **Dependencies**: [C12]
 - **Tags**: mechanics, budget
-- **Last revised**: 2026-06-29 (2026-06-29_001#5)
-<!-- 2026-06-29 (#10, N60): POSSIBLE CONTRADICTION flagged (NOT resolved, NOT overwriting): on L6, `play.py send
-     RESET` refreshed ONLY the current level (block→L6 start, %%→12, budget→42, X-boxes restored) and KEPT
-     levels_completed=5 (no drop to L1, no replay needed). This conflicts with the N41/#5 reading that RESET
-     restarts the WHOLE game to L1 (levels 3→0). Either RESET behaves differently by context, or N41 was itself a
-     desync. Used the per-level-refresh behaviour repeatedly + reliably this session. Needs reconciliation next
-     session (re-test RESET from a clean known state and watch levels_completed). Statement left intact pending that. -->
-<!-- 2026-06-29 (#14, N73): SECOND confirming instance — on L7, `play.py send RESET` likewise refreshed ONLY the
-     current level (block→(3,3), %%→12, budget→42, all 6 X-boxes restored) and KEPT levels_completed=6, including a
-     RESET taken from %%=4 that restored full lives. So per-level-refresh now holds on BOTH L6 (N60/N70) and L7 (N73),
-     used repeatedly+reliably. The N41 whole-game-restart reading looks like a stale desync. Statement STILL left
-     intact (the RESET clause is in Conditions, not the budget Statement); the two-instance evidence is recorded here
-     for a researcher to fold the RESET clause into Conditions next pass. Operationally on L7 this gives UNLIMITED
-     safe retries via RESET-before-%%=0. -->
+- **Last revised**: 2026-07-18 (external PR: fold the N60/N70/N73 RESET resolution into Conditions)
+<!-- CONTRADICTION RESOLVED 2026-07-18 (external PR, adjudicating per N73): supersedes the N41
+     "RESET restarts the WHOLE game" reading. Per-level refresh held repeatedly+reliably on L6
+     (N60/N70) and L7 (N73, incl. a RESET taken at %%=4 restoring full lives); the single
+     conflicting instance (harness.log count 214, the N41 event) is attributed to a stale desync.
+     N41's other finding (X-boxes are single-use per level) is UNAFFECTED. logic/problem.md and the
+     L6/L7 recipes already carried the level-local reading ("RESET is LEVEL-LOCAL"); this fold-in
+     removes the last stale copy in logic/. Operational consequence: RESET-before-%%=0 gives
+     unlimited safe per-level retries. -->
 
 
 ## C03: Reaching/parking on the key-box is NOT the win condition
